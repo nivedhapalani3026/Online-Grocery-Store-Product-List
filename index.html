@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Online Grocery Store 🛒</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background: #f7f7f7;
+        padding: 20px;
+        text-align: center;
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+      }
+
+      .controls {
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      input,
+      select {
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 20px;
+      }
+
+      .product-card {
+        background: white;
+        border-radius: 12px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+        padding: 15px;
+        transition: 0.3s;
+      }
+
+      .product-card:hover {
+        transform: translateY(-5px);
+      }
+
+      .product-img {
+        width: 100%;
+        border-radius: 8px;
+        height: 150px;
+        object-fit: cover;
+      }
+
+      .badge {
+        background: gold;
+        color: #333;
+        font-weight: bold;
+        padding: 5px 10px;
+        border-radius: 8px;
+        display: inline-block;
+        margin-top: 5px;
+      }
+
+      .availability {
+        font-weight: bold;
+      }
+
+      .no-results {
+        grid-column: 1 / -1;
+        color: gray;
+        font-size: 18px;
+        padding: 20px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>🛒 Online Grocery Store</h1>
+
+    <!-- Search + Filter Controls -->
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="🔍 Search product..." />
+      <select id="categorySelect">
+        <option value="all">All Categories</option>
+        <option value="Fruits">Fruits</option>
+        <option value="Vegetables">Vegetables</option>
+        <option value="Bakery">Bakery</option>
+        <option value="Dairy">Dairy</option>
+      </select>
+    </div>
+
+    <!-- Product List -->
+    <div id="product-list" class="grid"></div>
+
+    <script>
+      // ProductCard Component
+      function ProductCard({ name, price, discount, availability, image }) {
+        const card = document.createElement("div");
+        card.className = "product-card";
+
+        const img = document.createElement("img");
+        img.src = image;
+        img.alt = name;
+        img.className = "product-img";
+        card.appendChild(img);
+
+        const title = document.createElement("h3");
+        title.textContent = name;
+        card.appendChild(title);
+
+        const priceP = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = "₹" + price;
+        priceP.innerHTML = "Price: ";
+        priceP.appendChild(strong);
+
+        if (discount > 0) {
+          const span = document.createElement("span");
+          span.textContent = ` -${discount}% Off`;
+          span.style.color = "red";
+          span.style.marginLeft = "5px";
+          priceP.appendChild(span);
+        }
+
+        card.appendChild(priceP);
+
+        if (discount > 0) {
+          const badge = document.createElement("div");
+          badge.className = "badge";
+          badge.textContent = "On Sale 🎉";
+          card.appendChild(badge);
+        }
+
+        const avail = document.createElement("p");
+        avail.className = "availability";
+        avail.textContent = availability ? "In Stock" : "Out of Stock";
+        avail.style.color = availability ? "green" : "gray";
+        card.appendChild(avail);
+
+        return card;
+      }
+
+      // Product Data
+      const products = [
+        {
+          id: 1,
+          name: "Fresh Apples (1kg)",
+          category: "Fruits",
+          price: 120,
+          discount: 10,
+          availability: true,
+          image:
+            "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=400",
+        },
+        {
+          id: 2,
+          name: "Organic Bananas (1 dozen)",
+          category: "Fruits",
+          price: 80,
+          discount: 0,
+          availability: true,
+          image:
+            "https://images.unsplash.com/photo-1574226516831-e1dff420e12b?w=400",
+        },
+        {
+          id: 3,
+          name: "Tomatoes (1kg)",
+          category: "Vegetables",
+          price: 50,
+          discount: 5,
+          availability: false,
+          image:
+            "https://images.unsplash.com/photo-1607876361928-67c7c3eab0a8?w=400",
+        },
+        {
+          id: 4,
+          name: "Brown Bread",
+          category: "Bakery",
+          price: 40,
+          discount: 0,
+          availability: true,
+          image:
+            "https://images.unsplash.com/photo-1604908811890-49f7e3d9c47d?w=400",
+        },
+        {
+          id: 5,
+          name: "Fresh Milk (1L)",
+          category: "Dairy",
+          price: 65,
+          discount: 5,
+          availability: true,
+          image:
+            "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?w=400",
+        },
+        {
+          id: 6,
+          name: "Paneer (200g)",
+          category: "Dairy",
+          price: 85,
+          discount: 0,
+          availability: false,
+          image:
+            "https://images.unsplash.com/photo-1635194995628-dc74f9ad9c69?w=400",
+        },
+      ];
+
+      const listContainer = document.getElementById("product-list");
+      const searchInput = document.getElementById("searchInput");
+      const categorySelect = document.getElementById("categorySelect");
+
+      // Render products based on filters
+      function renderProducts() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const selectedCategory = categorySelect.value;
+
+        listContainer.innerHTML = "";
+
+        const filtered = products.filter((p) => {
+          const matchesSearch = p.name.toLowerCase().includes(searchTerm);
+          const matchesCategory =
+            selectedCategory === "all" || p.category === selectedCategory;
+          return matchesSearch && matchesCategory;
+        });
+
+        if (filtered.length === 0) {
+          const msg = document.createElement("div");
+          msg.className = "no-results";
+          msg.textContent = "No products found 🧐";
+          listContainer.appendChild(msg);
+          return;
+        }
+
+        filtered.forEach((product) => {
+          const card = ProductCard(product);
+          listContainer.appendChild(card);
+        });
+      }
+
+      // Event Listeners
+      searchInput.addEventListener("input", renderProducts);
+      categorySelect.addEventListener("change", renderProducts);
+
+      // Initial render
+      renderProducts();
+    </script>
+  </body>
+</html>
